@@ -32,6 +32,33 @@ services:
       db:
         condition: service_healthy
 
+  keycloak:
+    # 社内IdPの代わりにOIDCでのログインを確かめるKeycloak。必要なときだけ起動する:
+    #   docker compose --profile auth up -d keycloak
+    # 検証用の社員（alice=管理者、bob=一般、パスワードはどちらもpassword）とクライアントを読み込む。
+    profiles: [auth]
+    image: keycloak/keycloak:26.8.2
+    command: ['start-dev', '--import-realm', '--http-port=8080']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:${KEYCLOAK_PORT:-8080}:8080'
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # イメージにcurlがないため、bashで管理ポートのヘルスチェックを読む。
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
   aws-emulator:
     # S3・SQSなどをローカルで代替する公式エミュレーター。必要なときだけ起動する:
     #   docker compose --profile aws up -d aws-emulator

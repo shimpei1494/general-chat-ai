@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   Check,
+  LogOut,
   MessageSquarePlus,
   MessagesSquare,
   Pencil,
@@ -11,7 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
-import { chatKeys, chatSettingsQuery, conversationListQuery } from '../features/chat/queries';
+import { logout, viewerQuery } from '../features/auth/session';
+import { chatKeys, conversationListQuery } from '../features/chat/queries';
 import { deleteConversationFn, renameConversationFn } from '../server/functions/conversations';
 
 /** 左側の会話一覧。最終更新の新しい順に並び、タイトルで絞り込める。 */
@@ -19,7 +21,7 @@ export function AppSidebar() {
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim());
   const list = useQuery(conversationListQuery(deferredQuery));
-  const settings = useQuery(chatSettingsQuery());
+  const viewer = useQuery(viewerQuery());
   const activeId = useParams({ strict: false }).conversationId;
 
   return (
@@ -65,7 +67,21 @@ export function AppSidebar() {
       </section>
       <div className="sidebar-footer">
         <User size={16} aria-hidden="true" />
-        <span>{settings.data?.user.name ?? settings.data?.user.email ?? ''}</span>
+        <span className="sidebar-user">
+          {viewer.data?.user?.name ?? viewer.data?.user?.email ?? ''}
+        </span>
+        {viewer.data?.user?.isAdmin && <span className="admin-badge">管理者</span>}
+        {viewer.data?.login && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="ログアウト"
+            title="ログアウト"
+            onClick={() => void logout()}
+          >
+            <LogOut size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </aside>
   );

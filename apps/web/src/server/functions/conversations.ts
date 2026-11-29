@@ -104,9 +104,8 @@ export const deleteConversationFn = createServerFn({ method: 'POST' })
 /** 画面の初期表示に使う設定。秘密情報は含めない。 */
 export const getChatSettingsFn = createServerFn({ method: 'GET' }).handler(() =>
   guarded(async () => {
-    const { user, app } = await context();
+    const { app } = await context();
     return {
-      user: { name: user.name, email: user.email },
       models: app.models.allowed,
       defaultModel: app.models.defaultModel,
     };

@@ -77,7 +77,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      # 社内IdPでのログインのE2E用。KeycloakはComposeの定義をそのまま使う。
+      - run: docker compose --profile auth up -d --wait keycloak
       - run: npm run test:e2e
+        env:
+          E2E_SSO: '1'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
