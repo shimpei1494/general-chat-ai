@@ -6,6 +6,8 @@ import {
   Scripts,
   createRootRouteWithContext,
 } from '@tanstack/react-router';
+import { CopilotKitProvider } from '@copilotkit/react-core/v2';
+import '@copilotkit/react-core/v2/styles.css';
 import { AppSidebar } from '../components/app-sidebar';
 import '../styles.css';
 
@@ -46,12 +48,15 @@ function RootLayout() {
         <a className="skip-link" href="#main-content">
           本文へ移動
         </a>
-        <div className="app-shell">
-          <AppSidebar />
-          <main id="main-content" className="main-pane">
-            <Outlet />
-          </main>
-        </div>
+        {/* 通信はAG-UI。CopilotKitのランタイムはserver/agent/runtime.ts */}
+        <CopilotKitProvider runtimeUrl="/api/copilotkit" enableInspector={false}>
+          <div className="app-shell">
+            <AppSidebar />
+            <main id="main-content" className="main-pane">
+              <Outlet />
+            </main>
+          </div>
+        </CopilotKitProvider>
         <Scripts />
       </body>
     </html>

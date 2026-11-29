@@ -2,7 +2,7 @@
 
 社内向けAIチャットアプリのテンプレートです。TanStack Startでフロントエンドとバックエンドをまとめて持ち、ローカルではDocker、本番ではAWSで動かすことを目指しています。
 
-現在はフェーズ0（土台づくり）の段階です。左にスレッド一覧、右にチャット欄を置いた画面の骨組み、ヘルスチェックAPI、Docker Compose、Lint・テスト・CIまでがそろっています。チャットの送受信はまだ動きません。
+現在はフェーズ1（チャット完成）の段階です。左の会話一覧（最終更新順・タイトル検索・名前変更・削除）と右のチャット欄で、OpenAIとのストリーミングの会話、停止、再生成、発言の編集、会話途中のモデル切替ができます。会話はPostgreSQLに保存されます。社内IdPでのログインは次の段階で追加します（今はログインなしの開発ユーザー）。
 
 ## 構成
 
@@ -101,15 +101,15 @@ npm run lint          # 型検査 + Lint
 npm run format:check
 npm test              # Vitest
 npm run build
-npm run test:e2e      # Playwright（初回は npx playwright install chromium）
+npm run test:e2e      # Playwright（初回は npx playwright install chromium）。DBが必要で、LLMは偽サーバーを使う
 ```
 
 `npm run check`でE2E以外をまとめて実行できます。GitHub Actionsでは上記すべてと、Terraformの`fmt`・`validate`を実行します。
 
 ## ロードマップ
 
-1. フェーズ0: 土台づくり（このリポジトリの現状）
-2. フェーズ1: チャット完成（CopilotKit＋TanStack AIでOpenAIを直接呼ぶ、スレッドの保存、認証）
+1. フェーズ0: 土台づくり
+2. フェーズ1: チャット完成（CopilotKit＋TanStack AIでOpenAIを直接呼ぶ、会話の保存、認証）← 現在
 3. フェーズ2: エージェントとMCP（AgentCore Runtime連携、MCPサーバー管理、generative UI、AWS検証環境）
 4. フェーズ3: ChatGPT系機能の追随と管理機能
 5. フェーズ4: 本番化と発展機能
