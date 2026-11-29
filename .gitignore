@@ -1,0 +1,26 @@
+node_modules/
+.output/
+.tanstack/
+dist/
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.tsbuildinfo
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# AWS Emulator local data
+.aws-emulator/

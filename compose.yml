@@ -1,0 +1,51 @@
+name: general-chat-ai
+services:
+  db:
+    # pgvectorを含むPostgreSQL。RAG（フェーズ3）でも同じDBを使う。
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: general_chat_ai
+    ports:
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d general_chat_ai']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://app:app@db:5432/general_chat_ai
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  aws-emulator:
+    # S3・SQSなどをローカルで代替する公式エミュレーター。必要なときだけ起動する:
+    #   docker compose --profile aws up -d aws-emulator
+    # 認証情報とCA証明書はホストの ~/.aws/emulator/<port>/ に書き出される。
+    profiles: [aws]
+    build: docker/aws-emulator
+    command: ['-p', '9297']
+    environment:
+      HOME: ${HOME}
+      EMULATOR_TELEMETRY: 'off'
+    ports:
+      - '127.0.0.1:9297:9297'
+    volumes:
+      - ${HOME}/.aws/emulator:${HOME}/.aws/emulator
+    mem_limit: 2g
+    memswap_limit: 2g
+
+volumes:
+  postgres-data:
