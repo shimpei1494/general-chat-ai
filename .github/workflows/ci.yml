@@ -18,13 +18,12 @@ jobs:
     outputs:
       web: ${{ steps.filter.outputs.web }}
       terraform: ${{ steps.filter.outputs.terraform }}
-      format: ${{ steps.filter.outputs.format }}
+      format: ${{ steps.format-filter.outputs.format }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
-          predicate-quantifier: every
           filters: |
             web:
               - '{apps,packages,tests,scripts}/**'
@@ -33,7 +32,15 @@ jobs:
               - '.github/workflows/ci.yml'
             terraform:
               - '{infra/terraform/**,.github/workflows/ci.yml}'
-            # oxfmtの対象になりうる、Terraform以外の変更（docsやMarkdownなど）
+      # oxfmtの対象になりうる、Terraform以外の変更（docsやMarkdownなど）。
+      # 否定パターンを使うため predicate-quantifier: every が必要だが、これは
+      # 同じステップの全フィルタに効く（各ファイルが全パターンに一致する必要がある）ので
+      # web/terraform とはステップを分ける。
+      - uses: dorny/paths-filter@v3
+        id: format-filter
+        with:
+          predicate-quantifier: every
+          filters: |
             format:
               - '**'
               - '!**/*.{tf,tfvars,hcl}'
