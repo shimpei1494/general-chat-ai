@@ -34,6 +34,10 @@ const envSchema = z
     OPENAI_BASE_URL: z.url().optional(),
     AWS_REGION: z.string().min(1).default('ap-northeast-1'),
     AWS_ENDPOINT_URL: z.url().optional(),
+    /** 開発ユーザー（dev）のみ。社内IdPのログインは次の段階で追加する。 */
+    AUTH_MODE: z.enum(['dev']).default('dev'),
+    /** CopilotKitの外部へのテレメトリ送信。社内向けテンプレートなので既定で止める。 */
+    COPILOTKIT_TELEMETRY_DISABLED: z.stringbool().default(true),
   })
   .superRefine((env, ctx) => {
     if (env.LLM_DEFAULT_MODEL && !env.LLM_MODELS.includes(env.LLM_DEFAULT_MODEL)) {
@@ -70,4 +74,12 @@ export function modelSettings(env: ServerEnv): ModelSettings {
     defaultModel,
     titleModel: env.LLM_TITLE_MODEL ?? defaultModel,
   };
+}
+
+/**
+ * ライブラリが自分で環境変数を読む設定に、検証済みの値を渡す。
+ * CopilotKitはprocess.envのCOPILOTKIT_TELEMETRY_DISABLEDを見るため、ランタイムを作る前に呼ぶ。
+ */
+export function applyLibraryEnv(env: ServerEnv, target: NodeJS.ProcessEnv = process.env): void {
+  target.COPILOTKIT_TELEMETRY_DISABLED = String(env.COPILOTKIT_TELEMETRY_DISABLED);
 }

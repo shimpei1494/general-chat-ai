@@ -63,6 +63,37 @@ npm run fake-openai   # http://127.0.0.1:4010/v1
 # .env: OPENAI_API_KEY=sk-dummy / OPENAI_BASE_URL=http://127.0.0.1:4010/v1
 ```
 
+## チャットの仕組み（方式A）
+
+画面はCopilotKit、通信はAG-UIです。`/api/copilotkit`にCopilotKitのランタイムを載せ、その中身は自前の`ConversationAgent`（`apps/web/src/server/agent/`）です。エージェントは`LlmProvider`を通してStartから直接LLMを呼び、発言と回答をDBに保存します。履歴は画面から送られた内容ではなく、保存済みの枝から組み立てます。
+
+- 最後の発言が保存済みなら「再生成」、新しいIDなら「新しい発言」として扱います。編集は新しいIDの発言になり、同じ親の下に枝が増えます。
+- 停止・失敗でも途中までの回答を残し、回答の状態（完了・停止・失敗）とモデルを回答ごとに記録します。
+- 最初の発言と並行して、`LLM_TITLE_MODEL`で会話タイトルを付けます。利用者が名前を変えたら以後は付け直しません。
+- 後でAgentCore Runtime（方式B）に切り替えるときは、`agent/runtime.ts`で登録するエージェントを`HttpAgent`に差し替えます。
+
+### 使用量のログ
+
+回答とタイトル生成のたびに、次の形のJSONを1行、標準出力へ書きます。本文やメールアドレスは含めません。CloudWatch Logsで集計する想定です。
+
+```json
+{
+  "type": "usage",
+  "at": "…",
+  "userId": "…",
+  "conversationId": "…",
+  "model": "gpt-5-mini",
+  "purpose": "response",
+  "inputTokens": 120,
+  "outputTokens": 48,
+  "status": "completed"
+}
+```
+
+### 認証
+
+`AUTH_MODE=dev`（現在はこれのみ）では、ログインなしの固定の開発ユーザーを使います。`NODE_ENV=production`では拒否します。ユーザーは初回のアクセスで自動で作られます。社内IdP（OIDC）でのログインは次の段階で追加します。
+
 ## 検証
 
 ```sh

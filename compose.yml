@@ -24,6 +24,8 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql://app:app@db:5432/general_chat_ai
+      # ローカル確認用。開発ユーザーでログインなしに使う（NODE_ENV=productionでは拒否される）。
+      NODE_ENV: development
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:3000'
     depends_on:
