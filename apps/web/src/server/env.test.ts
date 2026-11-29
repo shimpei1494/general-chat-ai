@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseServerEnv } from './env';
+import { modelSettings, parseServerEnv } from './env';
 
 describe('parseServerEnv', () => {
   it('何も設定しなければOpenAIを既定にする', () => {
     const env = parseServerEnv({});
     expect(env.LLM_PROVIDER).toBe('openai');
     expect(env.OPENAI_API_KEY).toBeUndefined();
+    expect(env.DATABASE_AUTO_MIGRATE).toBe(true);
   });
 
   it('空文字は未設定として扱う', () => {
@@ -16,5 +17,27 @@ describe('parseServerEnv', () => {
 
   it('未対応のプロバイダーは拒否する', () => {
     expect(() => parseServerEnv({ LLM_PROVIDER: 'unknown' })).toThrow();
+  });
+
+  it('利用可能モデルはカンマ区切りで、既定は先頭になる', () => {
+    const env = parseServerEnv({ LLM_MODELS: ' gpt-a , gpt-b,,' });
+    expect(modelSettings(env)).toEqual({
+      allowed: ['gpt-a', 'gpt-b'],
+      defaultModel: 'gpt-a',
+      titleModel: 'gpt-a',
+    });
+  });
+
+  it('既定モデルとタイトル用モデルを指定できる', () => {
+    const env = parseServerEnv({
+      LLM_MODELS: 'gpt-a,gpt-b',
+      LLM_DEFAULT_MODEL: 'gpt-b',
+      LLM_TITLE_MODEL: 'gpt-mini',
+    });
+    expect(modelSettings(env)).toMatchObject({ defaultModel: 'gpt-b', titleModel: 'gpt-mini' });
+  });
+
+  it('利用可能モデルにない既定モデルは拒否する', () => {
+    expect(() => parseServerEnv({ LLM_MODELS: 'gpt-a', LLM_DEFAULT_MODEL: 'gpt-z' })).toThrow();
   });
 });

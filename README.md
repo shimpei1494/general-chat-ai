@@ -23,7 +23,7 @@ Node.js 26、npm 12、Dockerを使います。npmは `npm install -g npm@12` で
 
 ```sh
 npm ci
-cp .env.example .env   # OPENAI_API_KEY と OPENAI_MODEL を設定
+cp .env.example .env   # OPENAI_API_KEY と LLM_MODELS を設定
 docker compose up -d db
 npm run db:migrate    # テーブルを作成（スキーマ変更後も実行）
 npm run dev
@@ -47,7 +47,21 @@ PostgreSQLにDrizzle ORMでつなぎます。スキーマは`apps/web/src/server
 
 ## LLMの切り替え
 
-`LLM_PROVIDER`で接続先を選びます。開発の既定は`openai`です。企業で使う場合は`bedrock`に切り替える想定で、呼び出し側のコードは共通にします（実装はフェーズ1）。
+`LLM_PROVIDER`で接続先を選びます。呼び出し側は`LlmProvider`（`apps/web/src/server/services/llm.ts`）だけを使い、具体実装は`apps/web/src/server/llm/`にあります。どちらもTanStack AIのアダプターを使っています。
+
+| `LLM_PROVIDER`   | 必要な設定                                                     |
+| ---------------- | -------------------------------------------------------------- |
+| `openai`（既定） | `OPENAI_API_KEY`。互換ゲートウェイを使うなら`OPENAI_BASE_URL`  |
+| `bedrock`        | `AWS_REGION`。認証はAWS SDKの既定の順序（ECSならタスクロール） |
+
+利用可能モデルは`LLM_MODELS`（カンマ区切り）、既定モデルは`LLM_DEFAULT_MODEL`、会話タイトル用の軽量モデルは`LLM_TITLE_MODEL`で決めます。モデルIDは接続先の表記で書きます（Bedrockなら`apac.anthropic.claude-...`のような推論プロファイルID）。
+
+APIキーなしで画面を試すときは、OpenAIの応答を真似る偽サーバーを使えます。
+
+```sh
+npm run fake-openai   # http://127.0.0.1:4010/v1
+# .env: OPENAI_API_KEY=sk-dummy / OPENAI_BASE_URL=http://127.0.0.1:4010/v1
+```
 
 ## 検証
 
