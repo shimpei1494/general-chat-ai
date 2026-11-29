@@ -1,9 +1,16 @@
 import path from 'node:path';
 import { createDevAuthenticator } from '../auth/dev-authenticator';
-import { createDatabase, migrateDatabase } from '../db/client';
+import { createOidcAuthenticator } from '../auth/oidc-authenticator';
+import { createDatabase, type Database, migrateDatabase } from '../db/client';
 import { createConversationRepository } from '../db/conversation-repository';
 import { createUserRepository } from '../db/user-repository';
-import { applyLibraryEnv, modelSettings, parseServerEnv, type ServerEnv } from '../env';
+import {
+  applyLibraryEnv,
+  modelSettings,
+  oidcSettings,
+  parseServerEnv,
+  type ServerEnv,
+} from '../env';
 import { createLlmProvider } from '../llm/providers';
 import { createJsonUsageRecorder } from '../logging/json-usage-recorder';
 import { AuthError, type Authenticator } from '../services/auth';
@@ -28,7 +35,7 @@ async function build(env: ServerEnv) {
   const conversations = createConversationRepository(database.db);
   const users = createUserRepository(database.db);
   const models = modelSettings(env);
-  const authenticator = createAuthenticator(env);
+  const authenticator = createAuthenticator(env, database.db);
 
   let chat: ReturnType<typeof createChatService> | undefined;
   return {
@@ -50,10 +57,16 @@ async function build(env: ServerEnv) {
   };
 }
 
-function createAuthenticator(env: ServerEnv): Authenticator {
+function createAuthenticator(env: ServerEnv, db: Database): Authenticator {
   switch (env.AUTH_MODE) {
     case 'dev':
       return createDevAuthenticator({ production: env.NODE_ENV === 'production' });
+    case 'oidc':
+      return createOidcAuthenticator({
+        db,
+        settings: oidcSettings(env),
+        admins: { groups: env.ADMIN_GROUPS, emails: env.ADMIN_EMAILS },
+      });
   }
 }
 
@@ -65,17 +78,21 @@ export function getApp() {
   return app;
 }
 
-const resolvedUsers = new WeakMap<Request, Promise<UserRecord>>();
+/** ログイン中のユーザー。管理者かどうかはリクエストごとに認証から受け取る（DBには持たない）。 */
+export type CurrentUser = UserRecord & { isAdmin: boolean };
+
+const resolvedUsers = new WeakMap<Request, Promise<CurrentUser>>();
 
 /** ログイン中のユーザーを返す。初回ログインならユーザーを作る。 */
-export function requireUser(request: Request): Promise<UserRecord> {
+export function requireUser(request: Request): Promise<CurrentUser> {
   let user = resolvedUsers.get(request);
   if (!user) {
     user = (async () => {
       const { authenticator, users } = await getApp();
       const identity = await authenticator.authenticate(request);
       if (!identity) throw new AuthError('ログインしてください。');
-      return users.upsertByExternalId(identity);
+      const user = await users.upsertByExternalId(identity);
+      return { ...user, isAdmin: identity.isAdmin };
     })();
     resolvedUsers.set(request, user);
   }
@@ -83,3 +100,13 @@ export function requireUser(request: Request): Promise<UserRecord> {
 }
 
 export { AuthError, PublicError };
+
+/** ログイン中ならそのユーザー、ログインしていなければnull（ログイン画面へ送るかの判断に使う）。 */
+export async function findCurrentUser(request: Request): Promise<CurrentUser | null> {
+  try {
+    return await requireUser(request);
+  } catch (error) {
+    if (error instanceof AuthError && error.status === 401) return null;
+    throw error;
+  }
+}

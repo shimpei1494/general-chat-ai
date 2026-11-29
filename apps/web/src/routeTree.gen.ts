@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as CConversationIdRouteImport } from './routes/c/$conversationId'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCopilotkitSplatRouteImport } from './routes/api/copilotkit/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const CConversationIdRoute = CConversationIdRouteImport.update({
   path: '/c/$conversationId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCopilotkitSplatRoute = ApiCopilotkitSplatRouteImport.update({
   id: '/api/copilotkit/$',
   path: '/api/copilotkit/$',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
   '/c/$conversationId': typeof CConversationIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/copilotkit/$': typeof ApiCopilotkitSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
   '/c/$conversationId': typeof CConversationIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/copilotkit/$': typeof ApiCopilotkitSplatRoute
 }
 export interface FileRoutesById {
@@ -52,18 +60,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
   '/c/$conversationId': typeof CConversationIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/copilotkit/$': typeof ApiCopilotkitSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/health' | '/c/$conversationId' | '/api/copilotkit/$'
+  fullPaths:
+    | '/'
+    | '/api/health'
+    | '/c/$conversationId'
+    | '/api/auth/$'
+    | '/api/copilotkit/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/health' | '/c/$conversationId' | '/api/copilotkit/$'
+  to:
+    | '/'
+    | '/api/health'
+    | '/c/$conversationId'
+    | '/api/auth/$'
+    | '/api/copilotkit/$'
   id:
     | '__root__'
     | '/'
     | '/api/health'
     | '/c/$conversationId'
+    | '/api/auth/$'
     | '/api/copilotkit/$'
   fileRoutesById: FileRoutesById
 }
@@ -71,6 +91,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiHealthRoute: typeof ApiHealthRoute
   CConversationIdRoute: typeof CConversationIdRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCopilotkitSplatRoute: typeof ApiCopilotkitSplatRoute
 }
 
@@ -97,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CConversationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/copilotkit/$': {
       id: '/api/copilotkit/$'
       path: '/api/copilotkit/$'
@@ -111,6 +139,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiHealthRoute: ApiHealthRoute,
   CConversationIdRoute: CConversationIdRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCopilotkitSplatRoute: ApiCopilotkitSplatRoute,
 }
 export const routeTree = rootRouteImport

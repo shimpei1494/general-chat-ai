@@ -4,6 +4,8 @@ export const DEV_USER: Identity = {
   externalId: 'dev-user',
   email: 'dev@localhost',
   name: '開発ユーザー',
+  // ローカルで管理者向けの機能も試せるよう、開発ユーザーは管理者にする。
+  isAdmin: true,
 };
 
 /**
@@ -12,6 +14,7 @@ export const DEV_USER: Identity = {
  */
 export function createDevAuthenticator(options: { production: boolean }): Authenticator {
   return {
+    login: null,
     async authenticate() {
       if (options.production) {
         throw new AuthError(

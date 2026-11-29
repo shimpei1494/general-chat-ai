@@ -34,12 +34,40 @@ const envSchema = z
     OPENAI_BASE_URL: z.url().optional(),
     AWS_REGION: z.string().min(1).default('ap-northeast-1'),
     AWS_ENDPOINT_URL: z.url().optional(),
-    /** 開発ユーザー（dev）のみ。社内IdPのログインは次の段階で追加する。 */
-    AUTH_MODE: z.enum(['dev']).default('dev'),
+    /** dev: ログインなしの開発ユーザー（本番では拒否）。oidc: 社内IdPでログインする。 */
+    AUTH_MODE: z.enum(['dev', 'oidc']).default('dev'),
+    /** 利用者がブラウザで開くURL（例: https://chat.example.co.jp）。IdPへ登録するコールバックの元になる。 */
+    APP_URL: z.url().optional(),
+    /** セッションの署名・暗号化に使う鍵。32文字以上のランダムな文字列。 */
+    AUTH_SECRET: z.string().min(32).optional(),
+    /** OIDCの発行者URL。末尾に/.well-known/openid-configurationを付けて設定を取りに行く。 */
+    OIDC_ISSUER: z.url().optional(),
+    OIDC_CLIENT_ID: z.string().min(1).optional(),
+    OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+    OIDC_SCOPES: commaList.default(['openid', 'profile', 'email']),
+    /** IDトークンの中で、所属グループが入るクレーム名。 */
+    OIDC_GROUPS_CLAIM: z.string().min(1).default('groups'),
+    /** ログイン画面のボタンに出すIdPの名前。 */
+    OIDC_PROVIDER_NAME: z.string().min(1).default('社内アカウント'),
+    /** 管理者にするIdPのグループ（カンマ区切り。Entra IDならグループのオブジェクトID）。 */
+    ADMIN_GROUPS: commaList.default([]),
+    /** 管理者にするメールアドレス（カンマ区切り）。グループの準備前の初期セットアップ用。 */
+    ADMIN_EMAILS: commaList.default([]),
     /** CopilotKitの外部へのテレメトリ送信。社内向けテンプレートなので既定で止める。 */
     COPILOTKIT_TELEMETRY_DISABLED: z.stringbool().default(true),
   })
   .superRefine((env, ctx) => {
+    if (env.AUTH_MODE === 'oidc') {
+      for (const key of ['APP_URL', 'AUTH_SECRET', 'OIDC_ISSUER', 'OIDC_CLIENT_ID'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `AUTH_MODE=oidcでは${key}が必要です。`,
+          });
+        }
+      }
+    }
     if (env.LLM_DEFAULT_MODEL && !env.LLM_MODELS.includes(env.LLM_DEFAULT_MODEL)) {
       ctx.addIssue({
         code: 'custom',
@@ -82,4 +110,32 @@ export function modelSettings(env: ServerEnv): ModelSettings {
  */
 export function applyLibraryEnv(env: ServerEnv, target: NodeJS.ProcessEnv = process.env): void {
   target.COPILOTKIT_TELEMETRY_DISABLED = String(env.COPILOTKIT_TELEMETRY_DISABLED);
+}
+
+export type OidcSettings = {
+  appUrl: string;
+  secret: string;
+  issuer: string;
+  clientId: string;
+  clientSecret: string | undefined;
+  scopes: string[];
+  groupsClaim: string;
+  providerName: string;
+};
+
+/** AUTH_MODE=oidcの設定。必須項目はparseServerEnvで検証済み。 */
+export function oidcSettings(env: ServerEnv): OidcSettings {
+  if (!env.APP_URL || !env.AUTH_SECRET || !env.OIDC_ISSUER || !env.OIDC_CLIENT_ID) {
+    throw new Error('OIDCの設定が足りません。');
+  }
+  return {
+    appUrl: env.APP_URL,
+    secret: env.AUTH_SECRET,
+    issuer: env.OIDC_ISSUER,
+    clientId: env.OIDC_CLIENT_ID,
+    clientSecret: env.OIDC_CLIENT_SECRET,
+    scopes: env.OIDC_SCOPES,
+    groupsClaim: env.OIDC_GROUPS_CLAIM,
+    providerName: env.OIDC_PROVIDER_NAME,
+  };
 }
