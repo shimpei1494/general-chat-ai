@@ -2,7 +2,7 @@
 
 社内向けAIチャットアプリのテンプレートです。TanStack Startでフロントエンドとバックエンドをまとめて持ち、ローカルではDocker、本番ではAWSで動かすことを目指しています。
 
-現在はフェーズ1（チャット完成）の段階です。左の会話一覧（最終更新順・タイトル検索・名前変更・削除）と右のチャット欄で、OpenAIとのストリーミングの会話、停止、再生成、発言の編集、会話途中のモデル切替ができます。会話はPostgreSQLに保存されます。社内IdPでのログインは次の段階で追加します（今はログインなしの開発ユーザー）。
+現在はフェーズ1（チャット完成）の段階です。左の会話一覧（最終更新順・タイトル検索・名前変更・削除）と右のチャット欄で、OpenAIとのストリーミングの会話、停止、再生成、発言の編集、会話途中のモデル切替ができます。会話はPostgreSQLに保存されます。社内IdP（OIDC）でログインでき、ローカルではログインなしの開発ユーザーでも使えます。
 
 ## 構成
 
@@ -92,7 +92,14 @@ npm run fake-openai   # http://127.0.0.1:4010/v1
 
 ### 認証
 
-`AUTH_MODE=dev`（現在はこれのみ）では、ログインなしの固定の開発ユーザーを使います。`NODE_ENV=production`では拒否します。ユーザーは初回のアクセスで自動で作られます。社内IdP（OIDC）でのログインは次の段階で追加します。
+`AUTH_MODE`で選びます。呼び出し側は`Authenticator`（`apps/web/src/server/services/auth.ts`）だけを使います。
+
+| `AUTH_MODE`   | 内容                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `dev`（既定） | ログインなしの固定の開発ユーザー。`NODE_ENV=production`では拒否します                                 |
+| `oidc`        | 社内IdPでログイン（Better Authの汎用OIDC）。Entra ID・Okta・Google Workspace・Cognito・Keycloakに対応 |
+
+ユーザーは初回ログインで自動で作られます。誰がログインできるかはIdP側のアプリ割り当てで決め、管理者はIDトークンのグループ（`ADMIN_GROUPS`）か`ADMIN_EMAILS`で決めます（[ADR 0002](docs/adr/0002-login-with-oidc-only.md)）。IdPごとの設定は[社内IdPでのログイン](docs/auth.md)を参照してください。
 
 ## 検証
 
@@ -102,6 +109,13 @@ npm run format:check
 npm test              # Vitest
 npm run build
 npm run test:e2e      # Playwright（初回は npx playwright install chromium）。DBが必要で、LLMは偽サーバーを使う
+```
+
+社内IdPでのログインのE2Eは、Keycloakを起動して`E2E_SSO=1`を付けたときだけ動きます。
+
+```sh
+docker compose --profile auth up -d keycloak
+E2E_SSO=1 npm run test:e2e
 ```
 
 `npm run check`でE2E以外をまとめて実行できます。GitHub Actionsでは上記すべてと、Terraformの`fmt`・`validate`を実行します。

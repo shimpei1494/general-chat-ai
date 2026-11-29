@@ -5,10 +5,13 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
+  redirect,
+  useRouterState,
 } from '@tanstack/react-router';
 import { CopilotKitProvider } from '@copilotkit/react-core/v2';
 import '@copilotkit/react-core/v2/styles.css';
 import { AppSidebar } from '../components/app-sidebar';
+import { viewerQuery } from '../features/auth/session';
 import '../styles.css';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -20,6 +23,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: 'description', content: '社内向けAIチャットのテンプレート' },
     ],
   }),
+  beforeLoad: async ({ context, location }) => {
+    if (location.pathname === '/login') return;
+    const viewer = await context.queryClient.ensureQueryData(viewerQuery());
+    if (!viewer.user)
+      throw redirect({ to: '/login', search: { redirect: location.href, error: undefined } });
+  },
   component: RootLayout,
   notFoundComponent: () => (
     <div className="route-message">
@@ -39,6 +48,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootLayout() {
+  const isLoginPage = useRouterState({ select: (state) => state.location.pathname === '/login' });
   return (
     <html lang="ja">
       <head>
@@ -48,15 +58,19 @@ function RootLayout() {
         <a className="skip-link" href="#main-content">
           本文へ移動
         </a>
-        {/* 通信はAG-UI。CopilotKitのランタイムはserver/agent/runtime.ts */}
-        <CopilotKitProvider runtimeUrl="/api/copilotkit" enableInspector={false}>
-          <div className="app-shell">
-            <AppSidebar />
-            <main id="main-content" className="main-pane">
-              <Outlet />
-            </main>
-          </div>
-        </CopilotKitProvider>
+        {isLoginPage ? (
+          <Outlet />
+        ) : (
+          /* 通信はAG-UI。CopilotKitのランタイムはserver/agent/runtime.ts */
+          <CopilotKitProvider runtimeUrl="/api/copilotkit" enableInspector={false}>
+            <div className="app-shell">
+              <AppSidebar />
+              <main id="main-content" className="main-pane">
+                <Outlet />
+              </main>
+            </div>
+          </CopilotKitProvider>
+        )}
         <Scripts />
       </body>
     </html>
