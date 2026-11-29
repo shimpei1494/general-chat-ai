@@ -12,6 +12,8 @@ import type { UsageRecorder } from './usage';
 
 export const MESSAGE_MAX_LENGTH = 32_000;
 const TITLE_TIMEOUT_MS = 15_000;
+/** 回答の後、一覧にタイトルを出すためにタイトル生成を待つ上限。超えても生成は裏で続く。 */
+const TITLE_WAIT_MS = 3_000;
 const TITLE_PROMPT =
   '利用者の最初の発言から、会話の内容を表す短いタイトルを日本語で1つだけ返してください。' +
   '20文字程度にし、引用符・記号・説明は付けないでください。';
@@ -197,7 +199,12 @@ export function createChatService(deps: ChatServiceDeps) {
         outputTokens: tokens?.outputTokens ?? null,
         status,
       });
-      await titlePromise;
+      if (status !== 'stopped') {
+        await Promise.race([
+          titlePromise,
+          new Promise((resolve) => setTimeout(resolve, TITLE_WAIT_MS)),
+        ]);
+      }
       yield { type: 'finished', status, errorMessage };
     },
   };

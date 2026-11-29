@@ -34,7 +34,7 @@ export function createFakeOpenAiServer() {
     const answer = isTitle
       ? `タイトル: ${prompt.slice(0, 12)}`
       : `${body.model}より: 「${prompt}」への回答です。`;
-    const slow = prompt.includes('[slow]');
+    const slow = !isTitle && prompt.includes('[slow]');
     const pieces = slow ? Array.from({ length: 60 }, (_, i) => `${i} `) : answer.match(/.{1,4}/gsu);
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });

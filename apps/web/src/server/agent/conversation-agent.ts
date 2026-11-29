@@ -36,9 +36,12 @@ export class ConversationAgent extends AbstractAgent {
   /** 実行中のやり取りを止めるためのもの。ランタイムの停止要求はabortRun()で届く。 */
   private activeRun: AbortController | null = null;
 
+  /**
+   * 購読を切らずにLLMの呼び出しだけを止める。runの最後まで流してイベントを閉じるので、
+   * ランタイムは停止として後始末でき、途中までの回答は「停止」として保存される。
+   */
   override abortRun(): void {
     this.activeRun?.abort();
-    super.abortRun();
   }
 
   override clone(): ConversationAgent {
