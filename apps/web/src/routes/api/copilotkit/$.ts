@@ -3,6 +3,9 @@ import { AuthError } from '../../../server/services/auth';
 
 async function handle({ request }: { request: Request }) {
   try {
+    // ランタイムのどの入口も、ログインしている人だけに使わせる。
+    const { requireUser } = await import('../../../server/dependencies');
+    await requireUser(request);
     const { handleCopilotRequest } = await import('../../../server/agent/runtime');
     return await handleCopilotRequest(request);
   } catch (error) {

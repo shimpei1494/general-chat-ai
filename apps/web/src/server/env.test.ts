@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modelSettings, parseServerEnv } from './env';
+import { modelSettings, oidcSettings, parseServerEnv } from './env';
 
 describe('parseServerEnv', () => {
   it('何も設定しなければOpenAIを既定にする', () => {
@@ -39,5 +39,27 @@ describe('parseServerEnv', () => {
 
   it('利用可能モデルにない既定モデルは拒否する', () => {
     expect(() => parseServerEnv({ LLM_MODELS: 'gpt-a', LLM_DEFAULT_MODEL: 'gpt-z' })).toThrow();
+  });
+
+  it('AUTH_MODE=oidcでは発行者URL・クライアントID・鍵・アプリのURLを必須にする', () => {
+    expect(() => parseServerEnv({ AUTH_MODE: 'oidc' })).toThrow(/OIDC_ISSUER/);
+    const env = parseServerEnv({
+      AUTH_MODE: 'oidc',
+      APP_URL: 'https://chat.example.com',
+      AUTH_SECRET: 'x'.repeat(32),
+      OIDC_ISSUER: 'https://login.example.com/realms/acme',
+      OIDC_CLIENT_ID: 'chat',
+      ADMIN_GROUPS: 'chat-admins, ops',
+    });
+    expect(oidcSettings(env)).toMatchObject({
+      issuer: 'https://login.example.com/realms/acme',
+      scopes: ['openid', 'profile', 'email'],
+      groupsClaim: 'groups',
+    });
+    expect(env.ADMIN_GROUPS).toEqual(['chat-admins', 'ops']);
+  });
+
+  it('短すぎる鍵は拒否する', () => {
+    expect(() => parseServerEnv({ AUTH_SECRET: 'short' })).toThrow();
   });
 });
