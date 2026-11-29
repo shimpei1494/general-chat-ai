@@ -25,6 +25,7 @@ Node.js 26、npm 12、Dockerを使います。npmは `npm install -g npm@12` で
 npm ci
 cp .env.example .env   # OPENAI_API_KEY と OPENAI_MODEL を設定
 docker compose up -d db
+npm run db:migrate    # テーブルを作成（スキーマ変更後も実行）
 npm run dev
 ```
 
@@ -37,6 +38,12 @@ docker compose up --build -d
 ```
 
 AWS Emulatorの使い方は[ローカル開発](docs/local-development.md)を参照してください。
+
+## データベース
+
+PostgreSQLにDrizzle ORMでつなぎます。スキーマは`apps/web/src/server/db/schema.ts`、マイグレーションは`apps/web/drizzle/`です。スキーマを変えたら`npm run db:generate -- --name <変更名>`でマイグレーションを作ります。
+
+保存するのはユーザー・会話・メッセージです。メッセージは親を持つ木構造で保存します（[ADR 0001](docs/adr/0001-messages-form-a-tree.md)）。リポジトリのテストは`TEST_DATABASE_URL`を設定したときだけ実DBで動きます（CIでは設定済み）。
 
 ## LLMの切り替え
 
