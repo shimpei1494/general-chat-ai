@@ -6,7 +6,48 @@ on:
 permissions:
   contents: read
 jobs:
+  # 変更されたパスを判定し、後続ジョブを必要なものだけ動かす。
+  # ワークフロー自体の paths フィルタではなくジョブの if で絞るのは、
+  # ブランチ保護の必須チェックに指定していてもスキップ扱い（成功）で完了させ、
+  # 「待機中のままマージできない」状態を避けるため。
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      terraform: ${{ steps.filter.outputs.terraform }}
+      format: ${{ steps.format-filter.outputs.format }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            web:
+              - '{apps,packages,tests,scripts}/**'
+              - '{package.json,package-lock.json,tsconfig.json,vitest.config.ts,playwright.config.ts}'
+              - '{.node-version,.oxlintrc.json,.oxfmtrc.json}'
+              - '.github/workflows/ci.yml'
+            terraform:
+              - '{infra/terraform/**,.github/workflows/ci.yml}'
+      # oxfmtの対象になりうる、Terraform以外の変更（docsやMarkdownなど）。
+      # 否定パターンを使うため predicate-quantifier: every が必要だが、これは
+      # 同じステップの全フィルタに効く（各ファイルが全パターンに一致する必要がある）ので
+      # web/terraform とはステップを分ける。
+      - uses: dorny/paths-filter@v3
+        id: format-filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            format:
+              - '**'
+              - '!**/*.{tf,tfvars,hcl}'
+
   web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +69,25 @@ jobs:
           name: playwright-results
           path: test-results/
 
+  # docsなどアプリ以外だけの変更では、重いweb一式の代わりにフォーマット確認だけ行う。
+  # （oxfmtはMarkdownやYAMLも対象にするため、ここを外すと崩れたまま main に入る）
+  format:
+    needs: changes
+    if: needs.changes.outputs.web != 'true' && needs.changes.outputs.format == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm install -g npm@12.2.3
+      - run: npm ci
+      - run: npm run format:check
+
   terraform:
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
