@@ -10,7 +10,7 @@
 - LLM・認証・ストレージ・MCPは差し替え可能なportとして扱う。開発の既定LLMはOpenAI、企業利用ではBedrock等に切り替える。
 - IaCはTerraform（`infra/terraform`）。CDKは使わない。
 - 共有パッケージは必要になるまで`packages/`に作らない。
-- 依存のバージョンは固定（exact）で追加する。npmは11以上を使う（npm 10ではinstallが失敗する）。
+- 依存のバージョンは固定（exact）で追加する。Node 26とnpm 12を使う（package.jsonのengines・packageManagerで固定。npm 10ではinstallが失敗する）。
 
 ## 変更後の確認
 

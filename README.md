@@ -19,7 +19,7 @@ npm workspacesのモノレポです。共有パッケージは最初から作ら
 
 ## はじめかた
 
-Node.js 24、npm 11、Dockerを使います。
+Node.js 26、npm 12、Dockerを使います。npmは `npm install -g npm@12` で更新してください（Node 26の同梱はnpm 11）。
 
 ```sh
 npm ci
