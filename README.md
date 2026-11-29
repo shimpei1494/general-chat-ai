@@ -43,7 +43,7 @@ AWS Emulatorの使い方は[ローカル開発](docs/local-development.md)を参
 
 PostgreSQLにDrizzle ORMでつなぎます。スキーマは`apps/web/src/server/db/schema.ts`、マイグレーションは`apps/web/drizzle/`です。スキーマを変えたら`npm run db:generate -- --name <変更名>`でマイグレーションを作ります。
 
-保存するのはユーザー・会話・メッセージです。メッセージは親を持つ木構造で保存します（[ADR 0001](docs/adr/0001-messages-form-a-tree.md)）。リポジトリのテストは`TEST_DATABASE_URL`を設定したときだけ実DBで動きます（CIでは設定済み）。
+保存するのはユーザー・会話・メッセージと、ログイン状態（Better Authの`auth_*`テーブル。[ADR 0002](docs/adr/0002-login-with-oidc-only.md)）です。メッセージは親を持つ木構造で保存します（[ADR 0001](docs/adr/0001-messages-form-a-tree.md)）。リポジトリのテストは`TEST_DATABASE_URL`を設定したときだけ実DBで動きます（CIでは設定済み）。
 
 ## LLMの切り替え
 
