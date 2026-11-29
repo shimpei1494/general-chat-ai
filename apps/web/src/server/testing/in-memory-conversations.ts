@@ -42,7 +42,7 @@ export function createInMemoryConversations(): ConversationRepository & {
     },
     async listForUser(userId, { titleQuery, limit }) {
       return [...conversations.values()]
-        .filter((c) => c.userId === userId)
+        .filter((c) => c.userId === userId && c.currentMessageId !== null)
         .filter(
           (c) => !titleQuery || (c.title ?? '').toLowerCase().includes(titleQuery.toLowerCase()),
         )

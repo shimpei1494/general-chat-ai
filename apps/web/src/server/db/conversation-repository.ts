@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNotNull, isNull, sql } from 'drizzle-orm';
 import type {
   ConversationRecord,
   ConversationRepository,
@@ -41,6 +41,8 @@ export function createConversationRepository(db: Database): ConversationReposito
         .where(
           and(
             eq(conversations.userId, userId),
+            // 発言がまだない会話（送信前に失敗した・画面を離れたなど）は一覧に出さない。
+            isNotNull(conversations.currentMessageId),
             query ? ilike(conversations.title, `%${escapeLike(query)}%`) : undefined,
           ),
         )

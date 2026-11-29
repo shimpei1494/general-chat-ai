@@ -88,19 +88,36 @@ describe.skipIf(!url)('PostgreSQLの会話リポジトリ', () => {
     await conversations.create({ userId: otherUserId, model: null });
     await conversations.setAutoTitle(older.id, '旅行の計画');
     await conversations.setAutoTitle(newer.id, '100%の請求書');
-    await conversations.appendMessage({
-      id: 'u-older',
-      conversationId: older.id,
-      parentId: null,
-      role: 'user',
-      content: 'x',
-    });
+    for (const conversation of [newer, older]) {
+      await conversations.appendMessage({
+        id: `u-${conversation.id}`,
+        conversationId: conversation.id,
+        parentId: null,
+        role: 'user',
+        content: 'x',
+      });
+    }
     const all = await conversations.listForUser(userId, { limit: 10 });
     expect(all.map((c) => c.id)).toEqual([older.id, newer.id]);
     const found = await conversations.listForUser(userId, { titleQuery: '旅行', limit: 10 });
     expect(found.map((c) => c.id)).toEqual([older.id]);
     const percent = await conversations.listForUser(userId, { titleQuery: '%', limit: 10 });
     expect(percent.map((c) => c.id)).toEqual([newer.id]);
+  });
+
+  it('発言がまだない会話は一覧に出さない', async () => {
+    const empty = await conversations.create({ userId, model: null });
+    expect(await conversations.listForUser(userId, { limit: 10 })).toEqual([]);
+    await conversations.appendMessage({
+      id: 'u-first',
+      conversationId: empty.id,
+      parentId: null,
+      role: 'user',
+      content: 'x',
+    });
+    expect((await conversations.listForUser(userId, { limit: 10 })).map((c) => c.id)).toEqual([
+      empty.id,
+    ]);
   });
 
   it('利用者がタイトルを変えたら自動タイトルで上書きしない', async () => {
